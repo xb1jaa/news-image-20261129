@@ -25,8 +25,8 @@ NAVY = (14, 26, 46)
 GREY = (90, 88, 80)
 RULE = (60, 58, 50)
 LIGHT = (238, 232, 214)
-SEA = (214, 226, 232)
-LAND = (203, 196, 172)
+SEA = (170, 200, 222)
+LAND = (219, 196, 143)
 
 REGION_COLORS = {
     "W EUROPE": (31, 78, 121),
@@ -94,7 +94,7 @@ def rule(d, x0, x1, y, w=1):
 # n, region, field, headline, deck, source label, source outlets, art key
 LEADS = [
     (1, "W EUROPE", "Politics",
-     "Spain swings right: PP and Vox win 178-seat majority",
+     "Spain swings right: PP and Vox win 185-seat majority",
      "S\u00e1nchez concedes after eight years; Vox enters national "
      "government for the first time since Franco.",
      "CONFIRMED", "GUARDIAN, BBC, CBS", "spain"),
@@ -194,7 +194,7 @@ TIMELINE = [
 
 NUMBERS = [
     ("1,017", "drones Russia says it downed"),
-    ("178", "seats for Spain's right majority"),
+    ("185", "seats for Spain's right majority"),
     ("6,025", "Ebola deaths in DR Congo"),
     ("60+", "killed in Myanmar airstrikes"),
     ("$3.4tn", "Tesla\u2013SpaceX merger talks"),
@@ -259,7 +259,7 @@ def lead_art(d, key, x, y, w, h):
             d.rectangle([bx, base - bh, bx + bw - 12, base], fill=col)
             d.text((bx, base - bh - 16), str(seats), font=SANS_B(13), fill=(255, 255, 255))
             d.text((bx, base + 2), name, font=SANS_B(10), fill=(255, 255, 255))
-        d.text((x + w - 92, y + 8), "178 SEATS", font=SANS_B(13), fill=(255, 255, 255))
+        d.text((x + w - 92, y + 8), "185 SEATS", font=SANS_B(13), fill=(255, 255, 255))
     elif key == "hormuz":
         d.rectangle([x, y, x + w, y + h], fill=NAVY)
         d.polygon([(x + 30, y + h), (x + 110, y + 20), (x + 190, y + 55),
@@ -386,14 +386,42 @@ def draw_map(d, x, y, w, h):
     ]
     for poly in land_polys:
         d.polygon([px(lon, lat) for lon, lat in poly], fill=LAND,
-                  outline=(160, 152, 130))
-    for n, (lon, lat) in sorted(PINS.items()):
-        px_, py_ = px(lon, lat)
-        d.ellipse([px_ - 8, py_ - 8, px_ + 8, py_ + 8], fill=RED,
+                  outline=(140, 125, 90))
+    # Numbered pins, de-collided so none overlap: push overlapping pins
+    # apart in deterministic order, with a leader line back to the true
+    # location when a pin had to move.
+    pts = {n: px(lon, lat) for n, (lon, lat) in sorted(PINS.items())}
+    for _ in range(8):
+        moved = False
+        for a in sorted(pts):
+            for b in sorted(pts):
+                if b <= a:
+                    continue
+                ax, ay = pts[a]
+                bx, by = pts[b]
+                dx, dy = bx - ax, by - ay
+                dist = (dx * dx + dy * dy) ** 0.5
+                if 0 < dist < 21:
+                    push = (21 - dist) / 2
+                    ux, uy = dx / dist, dy / dist
+                    pts[a] = (ax - ux * push, ay - uy * push)
+                    pts[b] = (bx + ux * push, by + uy * push)
+                    moved = True
+        if not moved:
+            break
+    for n in sorted(pts):
+        tx, ty = px(*PINS[n])
+        px_, py_ = pts[n]
+        px_ = min(max(px_, x + 10), x + w - 10)
+        py_ = min(max(py_, y + 10), y + h - 10)
+        if abs(px_ - tx) > 2 or abs(py_ - ty) > 2:
+            d.line([(tx, ty), (px_, py_)], fill=(90, 80, 60), width=1)
+            d.ellipse([tx - 2, ty - 2, tx + 2, ty + 2], fill=(90, 80, 60))
+        d.ellipse([px_ - 9, py_ - 9, px_ + 9, py_ + 9], fill=RED,
                   outline=(255, 255, 255), width=1)
-        f = SANS_B(9)
+        f = SANS_B(10)
         t = str(n)
-        d.text((px_ - f.getlength(t) / 2, py_ - 5), t, font=f, fill=(255, 255, 255))
+        d.text((px_ - f.getlength(t) / 2, py_ - 6), t, font=f, fill=(255, 255, 255))
 
 
 # ---------------------------------------------------------------- page
@@ -443,7 +471,7 @@ def build():
     colw = 312
     gap = 20
     ly = 230
-    art_h = 140
+    art_h = 128
     for i, (n, region, field, head, deck, lab, src, key) in enumerate(LEADS):
         lx = mx + i * (colw + gap)
         lead_art(d, key, lx, ly, colw, art_h)
@@ -462,12 +490,12 @@ def build():
                         wrap(deck, SANS(12), colw), SANS(12),
                         fill=(50, 48, 44), leading=14)
         d.text((lx, ty + 3), lab + " \u00b7 " + src, font=SANS_B(9), fill=GREY)
-    rule(d, mx, rx, 494, 2)
+    rule(d, mx, rx, 482, 2)
 
     # --- mids: 2 rows of 5
     mcol = 187
     mgap = 10
-    my = 500
+    my = 488
     mrow_h = 118
     mart_h = 44
     for row in range(2):
@@ -490,34 +518,34 @@ def build():
                             wrap(deck, SANS(10), mcol)[:1], SANS(10),
                             fill=(50, 48, 44), leading=11)
             d.text((cx0, ty + 1), lab, font=SANS_B(8), fill=GREY)
-    rule(d, mx, rx, 734, 1)
+    rule(d, mx, rx, 722, 1)
 
     # --- map
-    d.text((mx, 738), "WHERE IT HAPPENED", font=SANS_B(11), fill=RED)
-    map_x, map_y, map_w, map_h = mx, 752, 640, 48
+    d.text((mx, 726), "WHERE IT HAPPENED", font=SANS_B(11), fill=RED)
+    map_x, map_y, map_w, map_h = mx, 740, 640, 120
     draw_map(d, map_x, map_y, map_w, map_h)
     lx0 = map_x + map_w + 16
-    d.text((lx0, 750), "STORIES BY REGION", font=SANS_B(10), fill=INK)
+    d.text((lx0, 736), "STORIES BY REGION", font=SANS_B(10), fill=INK)
     for i, (reg, cnt) in enumerate(REGION_COUNTS):
         col = i % 2
         r = i // 2
         bx = lx0 + col * 150
-        by = 754 + r * 8
+        by = 750 + r * 15
         d.ellipse([bx, by + 1, bx + 7, by + 8], fill=REGION_COLORS[reg])
         d.text((bx + 11, by), "%s %d" % (reg, cnt), font=SANS(9), fill=INK)
-    rule(d, mx, rx, 804, 1)
+    rule(d, mx, rx, 866, 1)
 
-    # --- briefs: 3 columns x 9 rows
-    d.text((mx, 810), "ALSO ON SUNDAY", font=SANS_B(11), fill=RED)
-    bcol = 318
+    # --- briefs: 4 columns x 7 rows
+    d.text((mx, 872), "ALSO ON SUNDAY", font=SANS_B(11), fill=RED)
+    bcol = 229
     bgap = 11
-    brow_h = 14
-    by0 = 824
-    bf = SANS(11)
-    bfb = SANS_B(11)
+    brow_h = 10
+    by0 = 884
+    bf = SANS(10)
+    bfb = SANS_B(10)
     for i, (n, region, field, text, src) in enumerate(BRIEFS):
-        col = i // 9
-        r = i % 9
+        col = i // 7
+        r = i % 7
         bx = mx + col * (bcol + bgap)
         by = by0 + r * brow_h
         d.text((bx, by), str(n), font=bfb, fill=RED)
@@ -534,19 +562,19 @@ def build():
         d.text((bx + 30, by), line, font=bf, fill=INK)
 
     # --- date check
-    rule(d, mx, rx, 954, 2)
-    d.text((mx, 960), "DATE CHECK", font=SANS_B(11), fill=RED)
-    y = text_block(d, mx + 92, 960,
+    rule(d, mx, rx, 960, 2)
+    d.text((mx, 966), "DATE CHECK", font=SANS_B(11), fill=RED)
+    y = text_block(d, mx + 92, 966,
                    wrap("LEFT OUT ON PURPOSE \u2014 first reported before "
-                        "Sunday: " + DATE_CHECK_OUT, SANS(10), rx - mx - 92),
-                   SANS(10), fill=INK, leading=12)
-    y = text_block(d, mx + 92, y + 1,
-                   wrap("NOT YET: " + DATE_CHECK_NOT_YET, SANS(10),
+                        "Sunday: " + DATE_CHECK_OUT, SANS(9), rx - mx - 92),
+                   SANS(9), fill=INK, leading=10)
+    y = text_block(d, mx + 92, y,
+                   wrap("NOT YET: " + DATE_CHECK_NOT_YET, SANS(9),
                         rx - mx - 92),
-                   SANS(10), fill=INK, leading=12)
-    y = text_block(d, mx + 92, y + 1,
-                   wrap(HOW_SURE, SANS(10), rx - mx - 92),
-                   SANS(10), fill=INK, leading=12)
+                   SANS(9), fill=INK, leading=10)
+    y = text_block(d, mx + 92, y,
+                   wrap(HOW_SURE, SANS(9), rx - mx - 92),
+                   SANS(9), fill=INK, leading=10)
 
     # --- footer
     rule(d, mx, rx, 1010, 1)
